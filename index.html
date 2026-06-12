@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="day">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>QQ音乐 · AI运势测算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* 品牌色用 HSL 分量，自适应引擎可微移色相/饱和（视觉签名漂移） —— 深紫宇宙系 */
+    --brand-h:268; --brand-s:54%; --brand-l:62%;
+    --brand:hsl(var(--brand-h),var(--brand-s),var(--brand-l));
+    --brand-soft:hsla(var(--brand-h),var(--brand-s),var(--brand-l),.18);
+
+    /* 铜金线描色 —— 参考图核心强调色（稳定，不随模式漂移） */
+    --copper:#c8a45c; --copper-lt:#e6c98a; --copper-dk:#9a7b3e;
+    --gold:#e6c98a; --gold2:#c8a45c;
+    --magenta:#b06cff; --violet:#7a4fd8; --rose:#ff8fae;
+    --ember:#ff6a4d; /* 火/吉 暖色 */
+
+    --txt:#f4ecff; --txt2:#c3b3e6; --txt3:#8b7bb5;
+    --good:var(--ember);
+
+    /* ===== Liquid Glass 材质变量（按模式覆盖） ===== */
+    --glass-bg:rgba(120,90,200,.10);
+    --glass-bg-strong:rgba(140,110,220,.16);
+    --glass-blur:18px;
+    --glass-edge:rgba(230,201,138,.30);   /* 0.5px 铜金边定义玻璃边缘 */
+    --glass-spec:rgba(255,240,210,.55);    /* 镜面高光（暖白偏金） */
+    --lum:0;          /* 亮度位移：暗底用它代替投影 */
+    --pad-scale:1;    /* 留白密度，压力模式放大 */
+    --grad-strength:1;/* 渐变强度，傍晚增强 */
+    --sat:1;          /* 全局饱和度，压力模式降低 */
+  }
+
+  /* ===== 模式覆盖 ===== */
+  html[data-mode="morning"]{
+    --glass-blur:12px; --grad-strength:.5; --pad-scale:1; --glass-bg:rgba(120,90,200,.07);
+  }
+  html[data-mode="day"]{ --glass-blur:18px; --grad-strength:.85; }
+  html[data-mode="evening"]{
+    --glass-blur:22px; --grad-strength:1.45; --glass-bg:rgba(150,110,230,.14);
+    --glass-edge:rgba(230,201,138,.42);
+  }
+  html[data-mode="stress"]{
+    --glass-blur:10px; --grad-strength:.34; --pad-scale:1.5; --sat:.6;
+    --glass-bg:rgba(120,90,200,.06);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;
+    background:#0e0820; color:var(--txt);
+    overflow-x:hidden;-webkit-font-smoothing:antialiased;
+    filter:saturate(var(--sat));
+    transition:filter 1.2s ease;
+  }
+  .serif{font-family:'Cormorant Garamond','Songti SC',serif}
+  .cinzel{font-family:'Cinzel','Cormorant Garamond',serif;letter-spacing:1px}
+  #app{position:relative;min-height:100vh;max-width:480px;margin:0 auto;overflow:hidden}
+
+  /* ===== 动态背景层（深紫宇宙，多 Z 轴，滚动时光学位移 → 玻璃畸变来源） ===== */
+  .bg-wrap{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:0;overflow:hidden}
+  .bg-base{position:absolute;inset:-12%;
+    background:
+      radial-gradient(70% 50% at 50% -6%, hsla(var(--brand-h),70%,46%,calc(.55*var(--grad-strength))) 0%, transparent 60%),
+      radial-gradient(55% 40% at 86% 16%, rgba(176,108,255,calc(.5*var(--grad-strength))) 0%, transparent 55%),
+      radial-gradient(60% 45% at 14% 86%, rgba(122,79,216,calc(.42*var(--grad-strength))) 0%, transparent 60%),
+      linear-gradient(180deg,#160c2e,#241046 48%,#170b30);
+    transition:background 1.2s ease}
+  /* 缓慢漂移光斑：背景"在动"，玻璃才有流体畸变依据 */
+  .orb{position:absolute;border-radius:50%;filter:blur(64px);opacity:.55;mix-blend-mode:screen;transition:opacity 1.2s ease}
+  .orb.o1{width:330px;height:330px;background:var(--violet);top:-50px;left:-90px;animation:drift1 17s ease-in-out infinite}
+  .orb.o2{width:300px;height:300px;background:var(--magenta);bottom:-40px;right:-100px;animation:drift2 21s ease-in-out infinite}
+  .orb.o3{width:260px;height:260px;background:var(--copper);top:42%;left:50%;opacity:.22;animation:drift3 25s ease-in-out infinite}
+  @keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(44px,60px) scale(1.16)}}
+  @keyframes drift2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-52px,-44px) scale(1.1)}}
+  @keyframes drift3{0%,100%{transform:translate(-50%,0) scale(1)}50%{transform:translate(-34%,-54px) scale(1.22)}}
+  html[data-mode="morning"] .orb{opacity:.3}
+  html[data-mode="stress"] .orb{opacity:.16;animation-duration:36s}
+  .stars{position:absolute;inset:0;pointer-events:none}
+  .star{position:absolute;width:2px;height:2px;background:#fff7e6;border-radius:50%;opacity:.7;animation:tw 3s infinite ease-in-out}
+  @keyframes tw{0%,100%{opacity:.12;transform:scale(.6)}50%{opacity:.9;transform:scale(1.25)}}
+  /* 顶部细线天体装饰（铜金），呼应参考图 */
+  .celestial{position:absolute;top:6%;left:50%;transform:translateX(-50%);width:240px;opacity:.5;pointer-events:none}
+  html[data-mode="morning"] .celestial{opacity:.32}
+
+  /* ===== Liquid Glass 通用材质 ===== */
+  .glass{
+    position:relative;
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.35);
+    backdrop-filter:blur(var(--glass-blur)) saturate(1.35);
+    border:.5px solid var(--glass-edge);
+    border-radius:22px;
+    /* 暗底：不用 drop-shadow，用内层亮度位移 + 边缘高光 */
+    box-shadow:
+      inset 0 1px 0 rgba(255,240,210,calc(.26 + var(--lum))),
+      inset 0 -12px 34px rgba(20,8,40,.34),
+      0 0 0 .5px rgba(230,201,138,.06);
+    overflow:hidden;
+    transition:background .8s ease,border-color .8s ease,transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .4s ease;
+  }
+  /* 镜面高光：跟随陀螺仪/指针的高光带 */
+  .glass::before{
+    content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(130px 86px at var(--spec-x,30%) var(--spec-y,0%),var(--glass-spec),transparent 70%);
+    opacity:.5;mix-blend-mode:screen;transition:opacity .4s ease}
+  html[data-mode="morning"] .glass::before{opacity:.3}
+  .glass:active{transform:scale(.985)}
+
+  .screen{position:relative;z-index:2;min-height:100vh;
+    padding:calc(max(26px,env(safe-area-inset-top))) calc(22px*var(--pad-scale)) calc(40px*var(--pad-scale));
+    display:none;animation:fadeUp .55s cubic-bezier(.2,.8,.2,1) both;transition:padding .8s ease}
+  .screen.active{display:block}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ===== 顶部品牌 ===== */
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+  .brand .logo{width:34px;height:34px;border-radius:50%;cursor:pointer;position:relative;
+    border:1px solid var(--copper);display:grid;place-items:center;
+    background:radial-gradient(circle at 38% 32%,rgba(230,201,138,.25),rgba(40,20,70,.6));
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.4),0 4px 16px rgba(120,79,216,.4);
+    transition:transform .3s,box-shadow .8s ease}
+  .brand .logo svg{width:20px;height:20px}
+  .brand .logo:active{transform:scale(.9)}
+  .brand .name{font-size:12.5px;color:var(--txt2);letter-spacing:1.5px;flex:1;text-transform:uppercase}
+  .brand .mode-pill{font-size:10px;color:var(--txt2);padding:4px 11px;border-radius:20px;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:.6s}
+
+  .hero{margin-top:18px;text-align:center}
+  .hero .kicker{font-size:11px;letter-spacing:4px;color:var(--copper);text-transform:uppercase;margin-bottom:10px}
+  .hero h1{font-size:40px;font-weight:600;line-height:1.18;margin-bottom:12px;color:#fff;font-style:italic}
+  .hero h1 .em{font-style:italic;background:linear-gradient(110deg,var(--copper-lt),var(--copper));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--txt2);font-size:13.5px;line-height:1.7;max-width:300px;margin:0 auto}
+  .hr-orn{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px auto 4px;color:var(--copper);opacity:.85}
+  .hr-orn .ln{height:1px;width:54px;background:linear-gradient(90deg,transparent,var(--copper))}
+  .hr-orn .ln.r{background:linear-gradient(90deg,var(--copper),transparent)}
+  .hr-orn svg{width:18px;height:18px}
+  .hero .tip{margin-top:14px;font-size:11.5px;color:var(--txt3);padding:11px 14px;border-radius:14px;display:inline-block;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  /* 晨间：极简 —— 隐藏副文案 */
+  html[data-mode="morning"] .hero p,
+  html[data-mode="morning"] .hero .tip,
+  html[data-mode="morning"] .hr-orn{display:none}
+  html[data-mode="morning"] .hero h1{font-size:32px;margin-bottom:4px}
+  .quick-hint{display:none;font-size:12px;color:var(--copper-lt);margin-top:8px;font-weight:600}
+  html[data-mode="morning"] .quick-hint{display:block}
+
+  /* ===== Bento 维度网格（按频率自适应尺寸） ===== */
+  .sec-label{display:flex;align-items:center;gap:10px;margin:26px 2px 14px;font-size:12px;letter-spacing:2px;
+    color:var(--copper);text-transform:uppercase}
+  .sec-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--copper-dk),transparent)}
+  .dims{display:grid;grid-template-columns:1fr 1fr;gap:13px;grid-auto-flow:dense;transition:gap .8s ease}
+  html[data-mode="stress"] .dims{gap:20px}
+  .dim{position:relative;border-radius:22px;padding:18px 16px;cursor:pointer;min-height:138px;
+    display:flex;flex-direction:column;justify-content:space-between;animation:fadeUp .55s both;
+    transition:transform .35s cubic-bezier(.2,.8,.2,1),grid-column .6s,grid-row .6s,box-shadow .4s,background .8s}
+  .dim .ribbon{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(155deg,transparent 38%,hsla(var(--brand-h),64%,55%,calc(.2*var(--grad-strength))))}
+  .dim:active{transform:scale(.97)}
+  .dim:hover{transform:translateY(-3px)}
+  .dim .art{position:relative;z-index:1;color:var(--copper-lt);align-self:flex-start;
+    filter:drop-shadow(0 2px 10px rgba(200,164,92,.35))}
+  .dim .art svg{width:46px;height:46px}
+  .dim .meta{position:relative;z-index:1}
+  .dim .t{font-size:17px;font-weight:700;margin-bottom:4px;letter-spacing:.5px}
+  .dim .en{font-size:10px;letter-spacing:2px;color:var(--copper);text-transform:uppercase;margin-bottom:6px}
+  .dim .d{font-size:11.5px;color:var(--txt2);line-height:1.5}
+  .dim .badge{position:absolute;top:13px;right:13px;font-size:10px;padding:3px 10px;border-radius:20px;z-index:2;
+    background:linear-gradient(135deg,var(--copper-lt),var(--copper));color:#3a2600;font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  .dim .freq{position:absolute;top:14px;left:16px;font-size:10px;color:var(--copper-lt);font-weight:700;opacity:0;transition:.4s;z-index:2}
+  .dim.has-freq .freq{opacity:1}
+  /* bento 尺寸：l=2x1（横跨），xl=2x2（横跨+高） */
+  .dim.size-l{grid-column:1/3;flex-direction:row;align-items:center;gap:18px;min-height:120px}
+  .dim.size-l .art svg{width:56px;height:56px}
+  .dim.size-l .meta{flex:1}
+  .dim.size-xl{grid-column:1/3;min-height:188px}
+  .dim.size-xl .art svg{width:72px;height:72px}
+  .dim.size-xl .t{font-size:22px}
+  .dim.size-xl .d{font-size:13px}
+  /* 合盘卡（勋章签到）始终横跨，做成横排 */
+  .dim.always-full{grid-column:1/3;flex-direction:row;align-items:center;gap:18px;min-height:120px}
+  .dim.always-full .art svg{width:58px;height:58px}
+  .dim.always-full .meta{flex:1}
+
+  /* ===== 通用导航 ===== */
+  .nav{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .nav .back{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:20px;color:var(--copper-lt)}
+  .nav .ttl{font-size:19px;font-weight:700}
+  .nav .ttl small{display:block;font-size:12px;color:var(--txt2);font-weight:400;margin-top:2px}
+
+  /* ===== 表单 ===== */
+  .field{margin-bottom:calc(18px*var(--pad-scale));animation:fadeUp .5s both;transition:margin .8s ease}
+  .field label{display:block;font-size:13px;color:var(--txt2);margin-bottom:9px;font-weight:600}
+  .field label .opt{color:var(--txt3);font-weight:400;font-size:11px}
+  .inp,.sel{width:100%;border-radius:15px;padding:14px 16px;color:var(--txt);font-size:15px;outline:none;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.16);transition:border-color .3s,box-shadow .3s}
+  .inp:focus,.sel:focus{border-color:var(--copper);
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.22),0 0 0 3px rgba(200,164,92,.2)}
+  .inp::placeholder{color:var(--txt3)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{flex:1;min-width:60px;text-align:center;border-radius:14px;padding:11px 6px;font-size:13px;cursor:pointer;color:var(--txt2);transition:.25s;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .chip.on{color:#3a2600;border-color:transparent;font-weight:700;
+    background:linear-gradient(135deg,var(--copper-lt),var(--copper));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(200,164,92,.4)}
+  .chip:active{transform:scale(.94)}
+
+  .zgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .zitem{border-radius:16px;padding:13px 4px;text-align:center;cursor:pointer;transition:.25s;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .zitem.on{border-color:var(--copper);background:linear-gradient(135deg,rgba(230,201,138,.22),rgba(176,108,255,.18));
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.4)}
+  .zitem:active{transform:scale(.92)}
+  .zitem .zi{font-size:23px;display:block;color:var(--copper-lt)}
+  .zitem .zn{font-size:11px;color:var(--txt2);margin-top:5px}
+  .zitem .zr{font-size:9px;color:var(--txt3)}
+
+  .spreads{display:grid;gap:11px}
+  .spread{border-radius:16px;padding:15px 16px;cursor:pointer;transition:.25s;display:flex;justify-content:space-between;align-items:center;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .spread.on{border-color:var(--copper);background:linear-gradient(135deg,rgba(230,201,138,.18),transparent);box-shadow:inset 0 1px 0 rgba(255,240,210,.3)}
+  .spread:active{transform:scale(.97)}
+  .spread .sn{font-size:15px;font-weight:700}
+  .spread .sd{font-size:12px;color:var(--txt2);margin-top:2px}
+  .spread .sc{font-size:11px;color:var(--copper-lt);background:rgba(230,201,138,.14);padding:4px 11px;border-radius:20px}
+
+  /* ===== 主按钮 ===== */
+  .cta{position:sticky;bottom:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 4px)}
+  .btn{width:100%;border:none;border-radius:18px;padding:17px;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:1px;
+    color:#2a1604;background:linear-gradient(120deg,var(--copper-lt),var(--copper));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 26px rgba(200,164,92,.4);transition:transform .15s,box-shadow .4s}
+  .btn:active{transform:scale(.97)}
+  .btn[disabled]{opacity:.4;box-shadow:none}
+  .btn.ghost{color:var(--txt);background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,240,210,.2)}
+
+  /* ===== loading 占卜 ===== */
+  #screen-loading{display:none;position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:40;
+    background:radial-gradient(circle at 50% 40%,rgba(52,26,96,.9),#0e0820 74%);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);place-items:center;text-align:center}
+  #screen-loading.active{display:grid}
+  .orb-c{width:150px;height:150px;border-radius:50%;position:relative;margin:0 auto 30px;
+    background:radial-gradient(circle at 36% 30%,#fff3d6,var(--copper-lt) 32%,var(--violet) 82%);
+    box-shadow:0 0 64px rgba(176,108,255,.7),inset 0 0 44px rgba(255,243,214,.45);animation:pulse 1.6s infinite ease-in-out}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+  .ring{position:absolute;inset:-24px;border:1px dashed rgba(230,201,138,.6);border-radius:50%;animation:spin 8s linear infinite}
+  .ring.r2{inset:-44px;border-color:rgba(176,108,255,.45);animation-duration:12s;animation-direction:reverse}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .load-txt{font-size:17px;color:var(--copper-lt);font-weight:600;letter-spacing:2px}
+  .load-sub{font-size:12px;color:var(--txt2);margin-top:8px;min-height:18px}
+
+  /* ===== 结果 ===== */
+  .res-hero{text-align:center;margin:4px 0 14px}
+  .res-hero .deco{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--copper);margin-bottom:8px}
+  .res-hero .deco .ln{height:1px;width:40px;background:linear-gradient(90deg,transparent,var(--copper))}
+  .res-hero .deco .ln.r{background:linear-gradient(90deg,var(--copper),transparent)}
+  .res-hero .rt{font-size:24px;font-weight:700;margin-bottom:4px}
+  .res-hero .rst{font-size:13px;color:var(--copper-lt);letter-spacing:1px}
+  .gauge{position:relative;width:184px;height:184px;margin:16px auto 6px}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge .gnum{position:absolute;inset:0;display:grid;place-items:center}
+  .gauge .gnum b{font-size:48px;font-weight:700;font-family:'Cormorant Garamond',serif;
+    background:linear-gradient(120deg,var(--copper-lt),var(--ember));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .gauge .gnum span{font-size:12px;color:var(--txt2);display:block;text-align:center;margin-top:0}
+  .tone{text-align:center;font-size:15px;color:var(--copper-lt);font-weight:600;margin-top:2px}
+
+  .card-box{padding:calc(20px*var(--pad-scale));margin-bottom:14px;animation:fadeUp .5s both}
+  .card-box .ch{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:14px;color:var(--copper-lt)}
+  .card-box .ch .dot{width:6px;height:6px;border-radius:50%;background:var(--copper-lt);box-shadow:0 0 8px var(--copper-lt)}
+  .summary{padding:20px;margin-bottom:14px;animation:fadeUp .5s both;
+    background:linear-gradient(135deg,rgba(230,201,138,.16),hsla(var(--brand-h),60%,50%,.16))}
+  .summary .lab{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#2a1604;
+    background:linear-gradient(135deg,var(--copper-lt),var(--copper));padding:4px 11px;border-radius:20px;margin-bottom:11px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .summary p{font-size:15px;line-height:1.82;color:var(--txt)}
+
+  /* ===== 天干罗盘（图4）===== */
+  .compass-stage{position:relative;display:flex;gap:8px;align-items:stretch;margin-top:4px}
+  .compass-side{display:flex;flex-direction:column;justify-content:center;gap:14px;flex-shrink:0}
+  .gan-tag{align-self:flex-start;border-radius:12px 12px 12px 4px;overflow:hidden;display:flex;flex-direction:column;
+    border:1px solid rgba(255,106,77,.5);box-shadow:0 6px 22px rgba(255,106,77,.28)}
+  .gan-tag .top{padding:9px 11px 7px;text-align:center;background:linear-gradient(160deg,#ff6a4d,#d23b2c);min-width:54px}
+  .gan-tag .top .ic{font-size:15px}
+  .gan-tag .top .g{font-size:25px;font-weight:800;color:#fff;line-height:1;margin-top:1px}
+  .gan-tag .bot{font-size:11px;color:var(--copper-lt);padding:6px 8px;text-align:center;background:rgba(40,20,60,.7);
+    writing-mode:vertical-rl;letter-spacing:2px;align-self:center}
+  .traits-v{margin-left:auto;display:flex;gap:14px;align-self:center}
+  .traits-v .tcol{writing-mode:vertical-rl;text-orientation:upright;font-size:16px;font-weight:700;letter-spacing:5px;color:var(--txt)}
+  .traits-v .tcol.dim2{color:var(--txt2);font-size:14px}
+  .traits-v .tcol .dotsep{color:var(--copper);font-size:11px}
+  .compass{position:relative;width:230px;height:230px;margin:6px auto 0;flex-shrink:0}
+  .compass svg{width:100%;height:100%;display:block}
+  .compass .core-ic{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;pointer-events:none;
+    filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+  .quote-box{position:relative;margin:18px 4px 4px;padding:18px 20px;border-radius:14px;text-align:center;
+    border:1px solid rgba(255,106,77,.4);background:rgba(255,106,77,.08)}
+  .quote-box .qm{position:absolute;font-family:'Cormorant Garamond',serif;font-size:34px;color:var(--ember);opacity:.6}
+  .quote-box .qm.l{top:2px;left:10px}.quote-box .qm.r{bottom:-8px;right:12px}
+  .quote-box p{font-size:14.5px;line-height:1.8;color:var(--copper-lt);font-weight:600}
+
+  .elems{display:grid;gap:11px}
+  .elem{display:flex;align-items:center;gap:10px}
+  .elem .en{width:20px;font-size:14px;font-weight:700}
+  .elem .bar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+  .elem .bar i{display:block;height:100%;border-radius:6px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .elem .ev{width:30px;text-align:right;font-size:12px;color:var(--txt2)}
+
+  .detail-item{padding:13px 0;border-bottom:.5px solid var(--glass-edge)}
+  .detail-item:last-child{border-bottom:none}
+  .detail-item .dk{font-size:13px;font-weight:700;color:var(--copper-lt);margin-bottom:5px}
+  .detail-item .dv{font-size:14px;line-height:1.72;color:var(--txt)}
+
+  .yiji{display:flex;gap:12px}
+  .yiji .col{flex:1;text-align:center;border-radius:16px;padding:16px 10px}
+  .yiji .yi{background:rgba(255,106,77,.12);border:.5px solid rgba(255,106,77,.4)}
+  .yiji .ji{background:rgba(122,79,216,.14);border:.5px solid rgba(176,108,255,.4)}
+  .yiji .h{font-size:14px;font-weight:700;margin-bottom:12px;font-family:'Cormorant Garamond',serif}
+  .yiji .yi .h{color:var(--ember)} .yiji .ji .h{color:var(--magenta)}
+  .yiji .items{display:flex;flex-direction:column;gap:9px}
+  .yiji .items span{font-size:15px;font-weight:600}
+
+  .merge-vis{text-align:center;padding:8px 0}
+  .merge-vis .names{font-size:18px;font-weight:700;margin-bottom:8px}
+  .merge-vis .heart{font-size:42px;animation:beat 1.2s infinite}
+  @keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.2)}40%{transform:scale(1)}}
+
+  .cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;perspective:900px}
+  .tcard{width:92px;height:148px;border-radius:12px;position:relative;transform-style:preserve-3d;animation:flip .8s ease both}
+  @keyframes flip{from{transform:rotateY(180deg);opacity:0}to{transform:rotateY(0);opacity:1}}
+  .tcard .face{position:absolute;inset:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+    background:linear-gradient(165deg,#2a1656,#1a0e3c);border:1px solid var(--copper);
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.3),0 8px 24px rgba(20,8,40,.5)}
+  .tcard .face::before{content:'';position:absolute;inset:5px;border-radius:8px;border:.5px solid rgba(230,201,138,.4)}
+  .tcard .ti{font-size:32px;color:var(--copper-lt)} .tcard .tn{font-size:12px;color:var(--copper-lt);font-weight:700} .tcard .tp{font-size:10px;color:var(--txt3)}
+
+  .rec-reason{font-size:13px;line-height:1.72;color:var(--txt2);margin-bottom:14px;
+    background:rgba(176,108,255,.1);border-left:3px solid var(--magenta);padding:11px 14px;border-radius:0 10px 10px 0}
+  .song{display:flex;align-items:center;gap:14px;padding:11px;border-radius:16px;margin-bottom:9px;cursor:pointer;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:inset 0 1px 0 rgba(255,240,210,.14);animation:fadeUp .4s both;transition:transform .2s,background .3s}
+  .song:active{transform:scale(.98)}
+  .song .cover{width:52px;height:52px;border-radius:13px;flex-shrink:0;display:grid;place-items:center;font-size:22px;position:relative;overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+  .song .cover::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent)}
+  .song .info{flex:1;min-width:0}
+  .song .sn{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .song .sa{font-size:12px;color:var(--txt2);margin-top:3px}
+  .song .sa .tag{display:inline-block;font-size:10px;color:var(--copper-lt);border:.5px solid rgba(230,201,138,.4);border-radius:6px;padding:0 6px;margin-left:6px}
+  .song .play{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;color:#2a1604;font-size:14px;
+    background:linear-gradient(135deg,var(--copper-lt),var(--copper));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(200,164,92,.45)}
+
+  .bubbles{display:flex;gap:8px;flex-wrap:wrap}
+  .bubble{font-size:12px;color:var(--magenta);border-radius:20px;padding:8px 14px;cursor:pointer;transition:.2s;
+    background:rgba(176,108,255,.12);border:.5px solid rgba(176,108,255,.4)}
+  .bubble:active{transform:scale(.94)}
+  .res-actions{display:flex;gap:12px;margin-top:8px}.res-actions .btn{flex:1}
+  .footer{text-align:center;font-size:11px;color:var(--txt3);margin-top:22px;line-height:1.6}
+
+  .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:60;max-width:80%;
+    padding:12px 20px;border-radius:15px;font-size:13px;color:var(--txt);opacity:0;transition:.3s;pointer-events:none;
+    background:rgba(26,12,52,.92);border:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .toast.show{opacity:1;bottom:100px}
+
+  /* ===== PM 决策日志面板 ===== */
+  .pm-panel{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:80;display:none;
+    background:rgba(14,8,32,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  .pm-panel.show{display:block;animation:fadeUp .3s both}
+  .pm-sheet{position:absolute;left:0;right:0;bottom:0;max-height:78vh;overflow-y:auto;
+    padding:20px 18px calc(env(safe-area-inset-bottom) + 20px);border-radius:24px 24px 0 0;
+    background:rgba(26,14,52,.94);border-top:.5px solid var(--glass-edge);
+    -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  .pm-sheet h3{font-size:16px;font-weight:800;margin-bottom:4px}
+  .pm-sheet .pm-sub{font-size:12px;color:var(--txt2);margin-bottom:14px}
+  .pm-state{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .pm-state .ps{padding:12px;border-radius:14px;background:var(--glass-bg);border:.5px solid var(--glass-edge)}
+  .pm-state .ps .k{font-size:11px;color:var(--txt3)}
+  .pm-state .ps .v{font-size:14px;font-weight:700;color:var(--copper-lt);margin-top:3px}
+  .pm-log{display:flex;flex-direction:column;gap:8px}
+  .pm-log .row{display:flex;gap:10px;font-size:12px;line-height:1.5;padding:9px 12px;border-radius:12px;
+    background:rgba(255,255,255,.04);border:.5px solid rgba(230,201,138,.12)}
+  .pm-log .row .tm{color:var(--txt3);flex-shrink:0;font-variant-numeric:tabular-nums}
+  .pm-log .row .sg{color:var(--copper-lt);font-weight:700;flex-shrink:0;width:34px}
+  .pm-log .row .dc{color:var(--txt)}
+  .pm-close{width:100%;margin-top:16px;padding:13px;border-radius:14px;cursor:pointer;
+    background:var(--glass-bg);border:.5px solid var(--glass-edge);color:var(--txt);font-size:14px;font-weight:700}
+  .pm-sim{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .pm-sim button{flex:1;min-width:74px;padding:9px;border-radius:11px;border:.5px solid var(--glass-edge);cursor:pointer;
+    background:var(--glass-bg);color:var(--txt2);font-size:12px;font-weight:600;transition:.2s}
+  .pm-sim button:active{transform:scale(.94)}
+
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.2s!important}}
+</style>
+</head>
+<body>
+<div class="bg-wrap">
+  <div class="bg-base" id="bgBase"></div>
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <svg class="celestial" viewBox="0 0 240 90" fill="none" stroke="currentColor" style="color:var(--copper)">
+    <circle cx="120" cy="46" r="15" stroke-width="1"/>
+    <path d="M120 31 v-9 M120 70 v9 M105 46 h-9 M135 46 h9 M109 35 l-6-6 M131 35 l6-6 M109 57 l-6 6 M131 57 l6 6" stroke-width="1"/>
+    <path d="M40 46 q40 -26 80 0" stroke-width=".6" opacity=".6"/><path d="M120 46 q40 26 80 0" stroke-width=".6" opacity=".6"/>
+    <circle cx="40" cy="46" r="2" fill="currentColor" stroke="none"/><circle cx="200" cy="46" r="2" fill="currentColor" stroke="none"/>
+  </svg>
+  <div class="stars" id="stars"></div>
+</div>
+
+<div id="app">
+  <!-- 首页 -->
+  <section class="screen active" id="screen-home">
+    <div class="brand">
+      <div class="logo" id="brandLogo" title="长按/双击查看自适应决策">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--copper-lt)" stroke-width="1.4">
+          <path d="M12 3a6 6 0 0 0 0 12 4.5 4.5 0 0 1 0 6 9 9 0 0 0 0-18z" fill="rgba(230,201,138,.25)"/>
+          <circle cx="16.5" cy="7.5" r="1" fill="var(--copper-lt)" stroke="none"/>
+        </svg>
+      </div>
+      <div class="name">QQ Music · Oracle</div>
+      <div class="mode-pill" id="modePill">标准</div>
+    </div>
+    <div class="hero">
+      <div class="kicker">Daily Fortune</div>
+      <h1 class="serif">今天，<br>哪首歌<span class="em">为你而响</span></h1>
+      <div class="hr-orn"><span class="ln"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 2l2 7 7 1-5 4 2 7-6-4-6 4 2-7-5-4 7-1z"/></svg>
+        <span class="ln r"></span></div>
+      <p>融合八字命理、五行能量与音乐处方，<br>测一测今日运势，听一首专属好歌。</p>
+      <div class="quick-hint" id="quickHint"></div>
+      <div class="tip">✨ 选择一种方式开启 · 结果为 AI 生成，仅供娱乐参考</div>
+    </div>
+    <div class="sec-label">Choose your reading</div>
+    <div class="dims" id="dims"></div>
+    <div class="footer">QQ音乐 AI · 运势测算 Demo<br>界面会随你的使用习惯与时段悄悄适配你</div>
+  </section>
+
+  <!-- 输入页 -->
+  <section class="screen" id="screen-form">
+    <div class="nav">
+      <div class="back glass" onclick="go('home')">‹</div>
+      <div class="ttl" id="form-title">填写信息<small id="form-sub"></small></div>
+    </div>
+    <div class="form" id="form-body"></div>
+    <div class="cta"><button class="btn" id="form-submit">开始测算 ✦</button></div>
+  </section>
+
+  <!-- 结果页 -->
+  <section class="screen" id="screen-result">
+    <div class="nav">
+      <div class="back glass" onclick="go('home')">‹</div>
+      <div class="ttl">测算结果<small>AI 生成 · 仅供参考</small></div>
+    </div>
+    <div id="result-body"></div>
+  </section>
+</div>
+
+<div id="screen-loading">
+  <div>
+    <div class="orb-c"><div class="ring"></div><div class="ring r2"></div></div>
+    <div class="load-txt cinzel" id="load-txt">星盘运转中…</div>
+    <div class="load-sub" id="load-sub"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- PM 决策日志面板 -->
+<div class="pm-panel" id="pmPanel">
+  <div class="pm-sheet">
+    <h3>🧭 自适应决策日志 <span style="font-size:11px;font-weight:400;color:var(--txt3)">PM 视角 · C端不可见</span></h3>
+    <div class="pm-sub">界面为什么长这样？这里透明记录每一步自适应决策。</div>
+    <div class="pm-state" id="pmState"></div>
+    <div style="font-size:12px;color:var(--txt3);margin-bottom:8px">▸ 模拟不同时段（验证模式切换）</div>
+    <div class="pm-sim">
+      <button onclick="pmSim('morning')">☀️ 晨间</button>
+      <button onclick="pmSim('day')">🌤 白天</button>
+      <button onclick="pmSim('evening')">🌙 傍晚</button>
+      <button onclick="pmSim('stress')">😣 压力</button>
+    </div>
+    <div class="pm-log" id="pmLog"></div>
+    <button class="pm-close" onclick="closePM()">收起</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="adaptive.js"></script>
+<script>
+/* ---------------- 维度配置（铜金线描 SVG 图标） ---------------- */
+const ICONS = {
+  bazi:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3">
+    <circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="11" opacity=".6"/>
+    <path d="M24 6v36M6 24h36" opacity=".5"/>
+    <path d="M24 13a5 5 0 0 0 0 10 4 4 0 0 1 0 8 9 9 0 0 0 0-18z" fill="rgba(230,201,138,.3)"/>
+    <circle cx="11" cy="24" r="1.4" fill="currentColor"/><circle cx="37" cy="24" r="1.4" fill="currentColor"/>
+    <circle cx="24" cy="11" r="1.4" fill="currentColor"/><circle cx="24" cy="37" r="1.4" fill="currentColor"/></svg>`,
+  huangli:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3">
+    <rect x="9" y="11" width="30" height="28" rx="3"/><path d="M9 19h30M16 7v8M32 7v8" stroke-linecap="round"/>
+    <path d="M24 24l1.6 3.6 4 .4-3 2.7.9 3.9L24 32.6 20.6 35l.9-3.9-3-2.7 4-.4z" fill="rgba(230,201,138,.35)"/></svg>`,
+  zodiac:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3">
+    <circle cx="24" cy="24" r="18"/>
+    <path d="M24 9a8 8 0 0 0 0 16 6 6 0 0 1 0 12 12 12 0 0 0 0-24z" fill="rgba(230,201,138,.3)"/>
+    <circle cx="14" cy="16" r="1.3" fill="currentColor"/><circle cx="34" cy="14" r="1.3" fill="currentColor"/>
+    <circle cx="35" cy="32" r="1.3" fill="currentColor"/><circle cx="13" cy="33" r="1.3" fill="currentColor"/>
+    <path d="M14 16l10 2M34 14l-10 4" stroke-width=".6" opacity=".6"/></svg>`,
+  tarot:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3">
+    <rect x="14" y="7" width="20" height="34" rx="3" transform="rotate(-8 24 24)"/>
+    <circle cx="24" cy="22" r="6" transform="rotate(-8 24 24)" fill="rgba(230,201,138,.3)"/>
+    <path d="M24 14v-3M24 33v3M15 22h-3M36 22h-3" transform="rotate(-8 24 24)" stroke-linecap="round" stroke-width=".9"/></svg>`,
+  merge:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3">
+    <path d="M18 12a8 8 0 1 0 0 16 6 6 0 0 1 0-16z" fill="rgba(230,201,138,.25)"/>
+    <path d="M30 12a8 8 0 1 1 0 16 6 6 0 0 0 0-16z" fill="rgba(176,108,255,.25)"/>
+    <path d="M24 32c-3 3-7 4-7 4s4-1 7-4 7 1 7 1-4-4-7-1z" stroke-linecap="round"/>
+    <circle cx="24" cy="22" r="1.5" fill="currentColor"/></svg>`
+};
+const DIMS = [
+  { type:'bazi',   en:'Bazi',     t:'八字命理', d:'生辰八字 · 五行能量罗盘' },
+  { type:'huangli',en:'Almanac',  t:'今日喜忌', d:'黄道吉日 · 今日宜忌' },
+  { type:'zodiac', en:'Horoscope',t:'星座运势', d:'十二星座 · 专属庇护所' },
+  { type:'tarot',  en:'Tarot',    t:'塔罗占卜', d:'抽卡揭晓今日启示' },
+  { type:'merge',  en:'Synastry', t:'艺人合盘', d:'测测你和爱豆的今日合盘指数', alwaysFull:true, badge:'勋章签到' }
+];
+let currentType=null, formState={};
+
+/* ---------------- 背景 / 星空 ---------------- */
+function initStars(){
+  const box=document.getElementById('stars');let html='';
+  for(let i=0;i<60;i++){const x=Math.random()*100,y=Math.random()*100,d=2+Math.random()*3,dl=Math.random()*3;
+    html+=`<div class="star" style="left:${x}%;top:${y}%;animation-duration:${d}s;animation-delay:${dl}s"></div>`;}
+  box.innerHTML=html;
+}
+
+/* ---------------- 自适应渲染维度（bento） ---------------- */
+function renderDims(){
+  const box=document.getElementById('dims');
+  const freq=Adaptive.getFreq();
+  const top=Adaptive.topDim();
+  const mode=Adaptive.mode;
+  box.innerHTML=DIMS.map((d,i)=>{
+    let size = d.alwaysFull ? 'l' : Adaptive.bentoSize(d.type);
+    if(mode==='morning' && d.type===top) size='xl';
+    const cls = d.alwaysFull?'always-full':('size-'+size);
+    const cnt = freq[d.type]||0;
+    return `<div class="dim glass ${cls} ${cnt>=2?'has-freq':''}" style="animation-delay:${i*0.06}s"
+        data-type="${d.type}" onclick="openForm('${d.type}')">
+      <div class="ribbon"></div>
+      ${d.badge?`<span class="badge">${d.badge}</span>`:''}
+      <span class="freq">常用 · ${cnt}次</span>
+      <div class="art">${ICONS[d.type]}</div>
+      <div class="meta"><div class="en cinzel">${d.en}</div><div class="t">${d.t}</div><div class="d">${d.d}</div></div>
+    </div>`;
+  }).join('');
+  const qh=document.getElementById('quickHint');
+  if(mode==='morning'&&top){const dd=DIMS.find(x=>x.type===top);qh.textContent=`⚡ 通勤极简模式 · 已为你置顶最常用的「${dd.t}」`;}
+  else if(mode==='morning'){qh.textContent='⚡ 通勤极简模式 · 一屏直达，少即是多';}
+}
+
+function refreshModePill(){
+  const m=Adaptive.mode;
+  document.getElementById('modePill').textContent=(Adaptive.MODE_LABEL[m]||'标准').split(' · ')[1]||'标准';
+}
+
+/* ---------------- 屏幕切换 ---------------- */
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* ---------------- 表单 ---------------- */
+function openForm(type){
+  currentType=type;formState={};
+  Adaptive.bumpFreq(type);
+  const dim=DIMS.find(d=>d.type===type);
+  document.getElementById('form-title').childNodes[0].nodeValue=dim.t;
+  document.getElementById('form-sub').textContent=dim.d;
+  document.getElementById('form-body').innerHTML=buildForm(type);
+  bindFormEvents(type);validate();go('form');
+}
+function birthdayFields(){
+  return `<div class="field"><label>出生日期 <span class="opt">默认阳历</span></label>
+      <div class="row">
+        <input class="inp" id="f-year" type="number" placeholder="年 1998" inputmode="numeric">
+        <input class="inp" id="f-month" type="number" placeholder="月 6" inputmode="numeric">
+        <input class="inp" id="f-day" type="number" placeholder="日 27" inputmode="numeric"></div></div>
+    <div class="field"><label>出生时辰 <span class="opt">选填，不填默认 12:00 兜底</span></label>
+      <div class="row">
+        <input class="inp" id="f-hour" type="number" placeholder="时 00" inputmode="numeric">
+        <input class="inp" id="f-min" type="number" placeholder="分 40" inputmode="numeric"></div></div>`;
+}
+function buildForm(type){
+  if(type==='bazi') return birthdayFields()+`
+    <div class="field"><label>性别 <span class="opt">选填</span></label>
+      <div class="seg" data-seg="gender"><div class="chip" data-v="女">女</div><div class="chip" data-v="男">男</div></div></div>
+    <div class="field"><label>最近在纠结的事 <span class="opt">选填，让解读更贴你</span></label>
+      <input class="inp" id="f-worry" placeholder="如：要不要换工作 / 这段感情"></div>`;
+  if(type==='huangli') return `
+    <div class="field"><label>出生日期 <span class="opt">用于个性化今日喜忌，选填</span></label>
+      <div class="row"><input class="inp" id="f-year" type="number" placeholder="年" inputmode="numeric">
+        <input class="inp" id="f-month" type="number" placeholder="月" inputmode="numeric">
+        <input class="inp" id="f-day" type="number" placeholder="日" inputmode="numeric"></div></div>
+    <div class="field"><label>今天想重点看哪方面？<span class="opt">选填</span></label>
+      <div class="seg" data-seg="focus"><div class="chip" data-v="综合">综合</div><div class="chip" data-v="事业">事业</div>
+        <div class="chip" data-v="感情">感情</div><div class="chip" data-v="财运">财运</div></div></div>`;
+  if(type==='zodiac') return `
+    <div class="field"><label>选择你的星座</label>
+      <div class="zgrid" id="zgrid">${ZODIAC.map(z=>`<div class="zitem" data-z="${z.key}">
+        <span class="zi">${z.icon}</span><div class="zn">${z.name}</div><div class="zr">${z.range}</div></div>`).join('')}</div></div>`;
+  if(type==='tarot') return `
+    <div class="field"><label>选择一种塔罗牌阵</label>
+      <div class="spreads" id="spreads">${TAROT_SPREADS.map(s=>`<div class="spread" data-s="${s.key}">
+        <div><div class="sn">${s.name}</div><div class="sd">${s.desc}</div></div><div class="sc">${s.cards} 张</div></div>`).join('')}</div></div>
+    <div class="field"><label>想问的问题 <span class="opt">选填，默认问今日运势</span></label>
+      <input class="inp" id="f-q" placeholder="如：这段关系会有进展吗"></div>`;
+  if(type==='merge') return `
+    <div class="field"><label>想和谁合盘？<span class="opt">爱豆 / 艺人 / TA 的名字</span></label>
+      <input class="inp" id="f-artist" placeholder="如：周杰伦"></div>
+    <div class="field"><label>TA 是否是爱豆 / 明星？</label>
+      <div class="seg" data-seg="isStar"><div class="chip on" data-v="是">是（自动全网检索）</div><div class="chip" data-v="否">否</div></div></div>
+    <div class="field" id="ta-birth" style="display:none"><label>TA 的出生日期 <span class="opt">非明星建议填写</span></label>
+      <div class="row"><input class="inp" id="f-tyear" type="number" placeholder="年" inputmode="numeric">
+        <input class="inp" id="f-tmonth" type="number" placeholder="月" inputmode="numeric">
+        <input class="inp" id="f-tday" type="number" placeholder="日" inputmode="numeric"></div></div>
+    <div class="field"><label>你的出生日期 <span class="opt">用于合盘</span></label>
+      <div class="row"><input class="inp" id="f-year" type="number" placeholder="年" inputmode="numeric">
+        <input class="inp" id="f-month" type="number" placeholder="月" inputmode="numeric">
+        <input class="inp" id="f-day" type="number" placeholder="日" inputmode="numeric"></div></div>`;
+  return '';
+}
+function bindFormEvents(type){
+  document.querySelectorAll('.seg').forEach(seg=>{
+    seg.querySelectorAll('.chip').forEach(c=>{c.onclick=()=>{
+      seg.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+      formState[seg.dataset.seg]=c.dataset.v;
+      if(seg.dataset.seg==='isStar')document.getElementById('ta-birth').style.display=c.dataset.v==='否'?'block':'none';
+      validate();};});});
+  const zg=document.getElementById('zgrid');
+  if(zg)zg.querySelectorAll('.zitem').forEach(z=>{z.onclick=()=>{
+    zg.querySelectorAll('.zitem').forEach(x=>x.classList.remove('on'));z.classList.add('on');formState.zodiac=z.dataset.z;validate();};});
+  const sp=document.getElementById('spreads');
+  if(sp)sp.querySelectorAll('.spread').forEach(s=>{s.onclick=()=>{
+    sp.querySelectorAll('.spread').forEach(x=>x.classList.remove('on'));s.classList.add('on');formState.spread=s.dataset.s;validate();};});
+  ['f-year','f-month','f-day','f-hour','f-min','f-worry','f-q','f-artist','f-tyear','f-tmonth','f-tday'].forEach(id=>{
+    const e=document.getElementById(id);
+    if(e){e.oninput=validate;
+      e.addEventListener('keydown',ev=>{Adaptive.feedKey(ev.key==='Backspace'||ev.key==='Delete');afterModeChange();});}
+  });
+}
+function validate(){
+  const btn=document.getElementById('form-submit');let ok=false;
+  const v=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
+  if(currentType==='bazi'||currentType==='merge'){ok=v('f-year')&&v('f-month')&&v('f-day');if(currentType==='merge')ok=ok&&v('f-artist');}
+  else if(currentType==='huangli')ok=true;
+  else if(currentType==='zodiac')ok=!!formState.zodiac;
+  else if(currentType==='tarot')ok=!!formState.spread;
+  btn.disabled=!ok;
+}
+
+/* ---------------- 提交 → 占卜 → 结果 ---------------- */
+const LOAD_STEPS={
+  bazi:['正在排八字…','推演五行能量…','匹配音乐处方…'],
+  huangli:['翻开今日黄历…','测算宜忌…','挑选好歌…'],
+  zodiac:['连接星盘…','解析星象…','搭建音乐庇护所…'],
+  tarot:['洗牌中…','请在心中默念问题…','翻开命运之牌…'],
+  merge:['检索 TA 的命盘…','计算合盘指数…','同步你们的歌单能量…']
+};
+function collectForm(){
+  const v=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
+  const f={...formState};
+  f.year=v('f-year');f.month=v('f-month');f.day=v('f-day');
+  f.hour=v('f-hour')||'12';f.min=v('f-min')||'00';
+  f.worry=v('f-worry');f.q=v('f-q');f.artist=v('f-artist');
+  f.tyear=v('f-tyear');f.tmonth=v('f-tmonth');f.tday=v('f-tday');
+  return f;
+}
+document.getElementById('form-submit').onclick=()=>{
+  Adaptive.relaxStress();
+  const f=collectForm();const steps=LOAD_STEPS[currentType];
+  document.getElementById('load-txt').textContent='星盘运转中…';
+  const ld=document.getElementById('screen-loading');ld.classList.add('active');
+  let i=0;const sub=document.getElementById('load-sub');sub.textContent=steps[0];
+  const timer=setInterval(()=>{i++;if(steps[i])sub.textContent=steps[i];},700);
+  setTimeout(()=>{clearInterval(timer);ld.classList.remove('active');
+    const result=generateFortune(currentType,f);renderResult(result);go('result');afterModeChange();},2200);
+};
+
+/* ---------------- 结果渲染 ---------------- */
+const ELEM_ICON={'金':'🔔','木':'🌿','水':'💧','火':'🔥','土':'⛰️'};
+function songCover(el){const c=ELEMENT_MUSIC[el]?ELEMENT_MUSIC[el].color:'#b06cff';return `background:linear-gradient(135deg,${c},${c}88)`;}
+
+function renderResult(r){
+  const box=document.getElementById('result-body');let html='';
+  const scoreLabel=currentType==='merge'?'合盘指数':'今日运势';
+  html+=`<div class="res-hero"><div class="deco"><span class="ln"></span>✦<span class="ln r"></span></div>
+    <div class="rt serif">${r.title}</div><div class="rst cinzel">${r.subtitle||''}</div>
+    ${gaugeHTML(r.score,scoreLabel)}<div class="tone">${r.tone||''}</div></div>`;
+  html+=`<div class="summary glass"><span class="lab">✦ 省流版 · 一句话总结</span><p>${r.summary}</p></div>`;
+  html+=dimSpecial(r);
+  // 八字：天干罗盘已在 dimSpecial 内呈现，五行能量条仅在 merge/huangli 展示
+  if(['merge','huangli'].includes(currentType)){
+    html+=`<div class="card-box glass"><div class="ch"><span class="dot"></span>五行能量分布</div>
+      <div class="elems">${r.elements.keys.map(k=>{const idx=r.elements.keys.indexOf(k);const val=r.elements.vals[idx];const c=ELEMENT_MUSIC[k].color;
+        return `<div class="elem"><div class="en" style="color:${c}">${k}</div>
+          <div class="bar"><i data-w="${val}" style="background:linear-gradient(90deg,${c}99,${c})"></i></div>
+          <div class="ev">${val}</div></div>`;}).join('')}</div>
+      <div style="font-size:12px;color:var(--txt2);margin-top:12px;line-height:1.6">${r.luckEl}行最旺 · ${r.elMusic.boost}；${r.lackEl}行偏弱 · 宜用音乐补足。</div></div>`;
+  }
+  if(r.detail&&r.detail.length){
+    html+=`<div class="card-box glass"><div class="ch"><span class="dot"></span>详细解读</div>
+      ${r.detail.map(d=>`<div class="detail-item"><div class="dk">${d.k}</div><div class="dv">${d.v}</div></div>`).join('')}</div>`;
+  }
+  if(['bazi','zodiac'].includes(currentType)){
+    html+=`<div class="card-box glass"><div class="ch"><span class="dot"></span>💞 情感解读</div>
+      <div class="detail-item"><div class="dk">今日桃花指数 ${r.love.score}</div><div class="dv">${r.love.text}</div></div></div>`;
+  }
+  html+=`<div class="card-box glass"><div class="ch"><span class="dot"></span>🎵 今日运势推歌</div>
+    <div class="rec-reason">${r.recReason}</div>
+    ${r.songs.map((s,i)=>`<div class="song" style="animation-delay:${i*0.1}s" onclick="playToast('${s.song}','${s.singer}')">
+        <div class="cover" style="${songCover(s.element)}">${ELEM_ICON[s.element]}</div>
+        <div class="info"><div class="sn">${s.song}</div><div class="sa">${s.singer}<span class="tag">${s.element}行 · ${s.tag[0]}</span></div></div>
+        <div class="play">▶</div></div>`).join('')}</div>`;
+  html+=`<div class="card-box glass"><div class="ch"><span class="dot"></span>✦ 换个方式再测测</div>
+    <div class="bubbles">${bubbleGuides()}</div></div>`;
+  html+=`<div class="res-actions"><button class="btn ghost" onclick="openForm('${currentType}')">重新测算</button>
+    <button class="btn" onclick="go('home')">换个维度</button></div>
+    <div class="footer">以上结果由 AI 生成，仅供娱乐参考 🌙</div>`;
+  box.innerHTML=html;
+  setTimeout(()=>{
+    document.querySelectorAll('.elem .bar i').forEach(i=>{i.style.width=i.dataset.w+'%';});
+    const arc=document.getElementById('gauge-arc');if(arc)arc.style.strokeDashoffset=arc.dataset.off;
+    animateCompass();
+  },150);
+}
+function gaugeHTML(score,label){
+  const r=80,c=2*Math.PI*r,off=c*(1-score/100);
+  return `<div class="gauge"><svg width="184" height="184" viewBox="0 0 184 184">
+      <circle cx="92" cy="92" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/>
+      <circle cx="92" cy="92" r="${r}" fill="none" stroke="url(#gg)" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="${c}" stroke-dashoffset="${c}" style="transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)" id="gauge-arc" data-off="${off}"/>
+      <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6c98a"/><stop offset="1" stop-color="#ff6a4d"/></linearGradient></defs>
+    </svg><div class="gnum"><div><b>${score}</b><span>${label} / 100</span></div></div></div>`;
+}
+
+/* ===== 天干罗盘 SVG（图4 还原）===== */
+const COMPASS_ORDER=['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const ELEM_DOT_ICON={'金':'🔔','木':'🌱','水':'💧','火':'🔥','土':'⛰️'};
+function compassSVG(stem,stemIdx){
+  const cx=115,cy=115,rOut=108,rIn=64;
+  const n=10, step=360/n;
+  // 高亮日主扇区
+  let segs='';
+  for(let i=0;i<n;i++){
+    const a0=(i*step-90-step/2)*Math.PI/180, a1=(i*step-90+step/2)*Math.PI/180;
+    const active=(i===stemIdx);
+    const x0o=cx+rOut*Math.cos(a0),y0o=cy+rOut*Math.sin(a0);
+    const x1o=cx+rOut*Math.cos(a1),y1o=cy+rOut*Math.sin(a1);
+    const x0i=cx+rIn*Math.cos(a0),y0i=cy+rIn*Math.sin(a0);
+    const x1i=cx+rIn*Math.cos(a1),y1i=cy+rIn*Math.sin(a1);
+    const fill=active?'url(#segHot)':'rgba(255,255,255,.03)';
+    const stroke=active?'#ff6a4d':'rgba(230,201,138,.18)';
+    segs+=`<path d="M${x0i} ${y0i} L${x0o} ${y0o} A${rOut} ${rOut} 0 0 1 ${x1o} ${y1o} L${x1i} ${y1i} A${rIn} ${rIn} 0 0 0 ${x0i} ${y0i} Z"
+      fill="${fill}" stroke="${stroke}" stroke-width="${active?1.4:.8}" ${active?'class="seg-hot"':''}/>`;
+    // 天干字
+    const am=(i*step-90)*Math.PI/180, rt=(rOut+rIn)/2;
+    const tx=cx+rt*Math.cos(am),ty=cy+rt*Math.sin(am);
+    segs+=`<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central"
+      font-size="${active?20:15}" font-weight="${active?800:600}"
+      fill="${active?'#fff':'rgba(230,201,138,.55)'}" font-family="'Cormorant Garamond',serif">${COMPASS_ORDER[i]}</text>`;
+  }
+  return `<svg viewBox="0 0 230 230">
+    <defs>
+      <radialGradient id="core" cx="42%" cy="38%"><stop offset="0" stop-color="#ffe7a0"/><stop offset="40%" stop-color="#ff8a3d"/>
+        <stop offset="80%" stop-color="#c43a1f"/><stop offset="100%" stop-color="#5c1208"/></radialGradient>
+      <linearGradient id="segHot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a4d"/><stop offset="1" stop-color="#d23b2c"/></linearGradient>
+    </defs>
+    <circle cx="${cx}" cy="${cy}" r="${rOut+4}" fill="none" stroke="rgba(230,201,138,.25)" stroke-width=".8"/>
+    ${segs}
+    <circle cx="${cx}" cy="${cy}" r="${rIn-4}" fill="url(#core)" class="core-glow"/>
+    <circle cx="${cx}" cy="${cy}" r="${rIn-4}" fill="none" stroke="rgba(255,231,160,.5)" stroke-width="1"/>
+  </svg>
+  <div class="core-ic">${stem.icon}</div>`;
+}
+function animateCompass(){
+  const seg=document.querySelector('.seg-hot');
+  if(seg){seg.style.transformOrigin='115px 115px';seg.animate(
+    [{opacity:.4,transform:'scale(.92)'},{opacity:1,transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'});}
+  const core=document.querySelector('.core-glow');
+  if(core)core.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease'});
+}
+
+function dimSpecial(r){
+  if(currentType==='bazi'){
+    const s=r.extra.stem;
+    const t=s.traits;
+    return `<div class="card-box glass"><div class="ch"><span class="dot"></span>🀄 你的五行</div>
+      <div class="compass-stage">
+        <div class="compass-side">
+          <div class="gan-tag"><div class="top"><div class="ic">${s.icon}</div><div class="g">${s.gan}</div></div>
+            <div class="bot">${s.poeticName}</div></div>
+        </div>
+        <div class="traits-v">
+          <div class="tcol dim2">${t[2]||''}</div>
+          <div class="tcol">${t[1]||''}</div>
+          <div class="tcol">${t[0]||''}</div>
+        </div>
+      </div>
+      <div class="compass">${compassSVG(s,r.extra.stemIdx)}</div>
+      <div class="quote-box"><span class="qm l">“</span><p>${s.quote}</p><span class="qm r">”</span></div>
+    </div>`;
+  }
+  if(currentType==='huangli')return `<div class="card-box glass"><div class="ch"><span class="dot"></span>🍀 今日喜忌</div>
+      <div class="yiji"><div class="col yi"><div class="h">宜 · Do</div><div class="items">${r.extra.yi.map(x=>`<span>${x}</span>`).join('')}</div></div>
+        <div class="col ji"><div class="h">忌 · Avoid</div><div class="items">${r.extra.ji.map(x=>`<span>${x}</span>`).join('')}</div></div></div></div>`;
+  if(currentType==='merge')return `<div class="card-box glass"><div class="ch"><span class="dot"></span>🔮 合盘指数</div>
+      <div class="merge-vis"><div class="names">你 <span style="color:var(--ember)">×</span> ${r.extra.artist}</div>
+        <div class="heart">💖</div><div style="font-size:13px;color:var(--txt2);margin-top:8px">合盘指数 ${r.extra.matchScore} · 同频共振</div></div></div>`;
+  if(currentType==='tarot')return `<div class="card-box glass"><div class="ch"><span class="dot"></span>🃏 ${r.extra.spread.name}</div>
+      <div class="cards">${r.extra.cards.map((c,i)=>`<div class="tcard" style="animation-delay:${i*0.2}s"><div class="face">
+          <div class="ti">${c.icon}</div><div class="tn">${c.name}</div><div class="tp">正位</div></div></div>`).join('')}</div></div>`;
+  if(currentType==='zodiac'){const z=r.extra.zodiac;
+    return `<div class="card-box glass"><div class="ch"><span class="dot"></span>${z.icon} ${z.name}</div>
+      <div style="text-align:center;padding:10px 0"><div style="font-size:50px">${z.icon}</div>
+        <div style="font-size:13px;color:var(--txt2);margin-top:6px">守护元素 · ${z.element}行 · ${z.range}</div></div></div>`;}
+  return '';
+}
+function bubbleGuides(){
+  const map={bazi:'试试用生辰八字解读我的今日运势',huangli:'看看今日宜忌该做什么',
+    zodiac:'试试用十二星座解读我的今日运势',tarot:'抽张塔罗牌，揭秘今日启示',merge:'测测我和爱豆的今日合盘指数'};
+  return DIMS.filter(d=>d.type!==currentType).slice(0,3).map(d=>`<div class="bubble" onclick="openForm('${d.type}')">${map[d.type]}</div>`).join('');
+}
+function playToast(song,singer){showToast(`🎵 即将为你播放《${song}》— ${singer}`);}
+let toastTimer;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
+
+/* ====================================================================
+ *  Liquid Glass 2.0：镜面高光跟随陀螺仪/指针 + 滚动流体涂抹
+ * ==================================================================== */
+function setSpec(px,py){
+  document.querySelectorAll('.glass').forEach(g=>{
+    const rect=g.getBoundingClientRect();
+    if(rect.bottom<0||rect.top>window.innerHeight)return; // 仅处理可视区，省性能
+    const x=((px-rect.left)/rect.width)*100;
+    const y=((py-rect.top)/rect.height)*100;
+    g.style.setProperty('--spec-x',Math.max(-20,Math.min(120,x))+'%');
+    g.style.setProperty('--spec-y',Math.max(-20,Math.min(120,y))+'%');
+  });
+}
+window.addEventListener('pointermove',e=>setSpec(e.clientX,e.clientY),{passive:true});
+window.addEventListener('deviceorientation',e=>{
+  if(e.gamma==null)return;
+  const gx=Math.max(-45,Math.min(45,e.gamma));
+  const gy=Math.max(-45,Math.min(45,(e.beta||0)-45));
+  const px=window.innerWidth*(0.5+gx/90);
+  const py=window.innerHeight*(0.4+gy/90);
+  setSpec(px,py);
+},{passive:true});
+
+// 滚动流体涂抹：背景层随滚动产生位移 + 轻微缩放/模糊
+let lastY=0,raf=null;
+window.addEventListener('scroll',()=>{
+  if(raf)return;
+  raf=requestAnimationFrame(()=>{
+    const y=window.scrollY;const dy=y-lastY;lastY=y;
+    const base=document.getElementById('bgBase');
+    if(base){
+      const shift=Math.max(-32,Math.min(32,y*0.06));
+      const smear=Math.max(-8,Math.min(8,dy*0.6));
+      base.style.transform=`translateY(${shift}px) scale(${1+Math.abs(smear)/400})`;
+      base.style.filter=`blur(${Math.min(4,Math.abs(smear)*0.4)}px)`;
+    }
+    raf=null;
+  });
+},{passive:true});
+
+/* ====================================================================
+ *  自适应 UI 接线
+ * ==================================================================== */
+function afterModeChange(){
+  refreshModePill();
+  if(document.getElementById('screen-home').classList.contains('active'))renderDims();
+  renderPMState();
+}
+document.addEventListener('adaptive:mode',()=>afterModeChange());
+
+/* ---- PM 决策面板 ---- */
+let pressTimer;
+const logo=document.getElementById('brandLogo');
+logo.addEventListener('pointerdown',()=>{pressTimer=setTimeout(openPM,550);});
+['pointerup','pointerleave'].forEach(ev=>logo.addEventListener(ev,()=>clearTimeout(pressTimer)));
+let lastTap=0;
+logo.addEventListener('click',()=>{const n=Date.now();if(n-lastTap<350)openPM();lastTap=n;});
+function openPM(){renderPMState();renderPMLog();document.getElementById('pmPanel').classList.add('show');}
+function closePM(){document.getElementById('pmPanel').classList.remove('show');}
+function renderPMState(){
+  const f=Adaptive.getFreq();const top=Adaptive.topDim();
+  const topName=top?DIMS.find(d=>d.type===top).t:'—';
+  const total=Object.values(f).reduce((a,b)=>a+b,0);
+  document.getElementById('pmState').innerHTML=`
+    <div class="ps"><div class="k">当前模式</div><div class="v">${Adaptive.MODE_LABEL[Adaptive.mode]||'标准'}</div></div>
+    <div class="ps"><div class="k">最高频维度</div><div class="v">${topName}</div></div>
+    <div class="ps"><div class="k">累计测算次数</div><div class="v">${total} 次</div></div>
+    <div class="ps"><div class="k">品牌色相位</div><div class="v">H ${getComputedStyle(document.documentElement).getPropertyValue('--brand-h').trim()}</div></div>`;
+}
+function renderPMLog(){
+  const box=document.getElementById('pmLog');
+  const logs=Adaptive.log.slice().reverse();
+  box.innerHTML=logs.length?logs.map(l=>`<div class="row"><span class="tm">${l.t}</span><span class="sg">${l.signal}</span><span class="dc">${l.decision}</span></div>`).join(''):
+    '<div class="row"><span class="dc">暂无决策记录，去用用看 ✨</span></div>';
+}
+function pmSim(mode){Adaptive.apply(mode);renderPMState();renderPMLog();afterModeChange();showToast('已模拟切换 → '+(Adaptive.MODE_LABEL[mode]||mode));}
+
+/* ---------------- 启动 ---------------- */
+initStars();
+Adaptive.init();
+renderDims();
+refreshModePill();
+</script>
+</body>
+</html>
