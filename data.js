@@ -292,3 +292,66 @@ function generateFortune(type, form) {
 
   return result;
 }
+
+/* =========================================================================
+ * 每日运势（单页版）：不依赖任何用户输入，以「当天日期」为种子
+ *  - 同一天多次打开 → 结果稳定；跨天 → 自动刷新
+ *  - 融合：运势打分 + 今日天干罗盘 + 五行能量 + 今日宜忌 + 情感 + 推歌
+ * ========================================================================= */
+function generateDaily() {
+  const now = new Date();
+  const todayKey = now.toISOString().slice(0, 10);      // YYYY-MM-DD
+  const seed = hashStr('daily|' + todayKey);
+  const el = calcElements(seed);
+  const luckEl = el.strongest;
+  const lackEl = el.weakest;
+  const elMusic = ELEMENT_MUSIC[luckEl];
+  const score = seedRange(seed, 62, 98);
+  const tone = toneByScore(score);
+  const songs = pickSongs(seed, luckEl, lackEl, 'daily');
+
+  // 今日天干：以「距 1984-02-02（甲子日基准）的天数」推算日干，确定性、每天+1
+  const base = Date.UTC(1984, 1, 2);                    // 甲日基准
+  const days = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - base) / 86400000);
+  const stemIdx = ((days % 10) + 10) % 10;
+  const stem = STEMS[stemIdx];
+  const wealth = WEALTH_MAP[stem.element];
+
+  // 今日宜忌
+  const yi = seedShuffle(seed, HUANGLI.yi, 3);
+  const ji = seedShuffle(seed >>> 2, HUANGLI.ji, 2);
+
+  // 情感解读
+  const loveScore = seedRange(seed >>> 4, 55, 95);
+  const loveText = loveScore >= 80
+    ? '桃花气场强，主动释放善意，容易遇到对的频率。'
+    : loveScore >= 65
+      ? '情感平稳向好，真诚沟通比技巧更打动人。'
+      : '适合先照顾好自己，把心打理舒服，缘分自然来。';
+
+  // 推歌理由
+  const recReason = `今日${stem.element}气当令，${elMusic.boost}。为你挑了${elMusic.music}的曲子，顺势而听、能量加倍。`;
+
+  // 日期展示
+  const week = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+  const dateLabel = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · 周${week}`;
+
+  // 省流总结（50-100 字）
+  const summary = `今日运势 ${score} 分，${tone}。日主天干为「${stem.gan}·${stem.poeticName}」，${stem.traits.slice(0, 2).join('、')}。宜「${yi.slice(0, 2).join('、')}」，忌「${ji[0]}」。${loveText}`;
+
+  return {
+    dateLabel, score, tone,
+    stem, stemIdx, wealth,
+    elements: el, luckEl, lackEl, elMusic,
+    yi, ji,
+    love: { score: loveScore, text: loveText },
+    summary, recReason, songs,
+    detail: [
+      { k: `日主 · ${stem.gan}${stem.poeticName}`, v: stem.quote },
+      { k: `今日财星 · ${wealth.label}`, v: `${stem.element}主${wealth.label}，今日财星五行为「${wealth.wealth}」。多接触${wealth.wealth}行的人事物、听${ELEMENT_MUSIC[wealth.wealth].music}，有助于聚拢财气。` },
+      { k: '事业财运', v: `${stem.element}行当令助你思路清晰，适合推进关键事项、敲定决策。理财宜稳健，避免冲动跟风。` },
+      { k: '健康提醒', v: `${lackEl}偏弱，注意作息与情绪舒缓，多喝水、多走动，给身体留出恢复时间。` }
+    ]
+  };
+}
+if (typeof window !== 'undefined') window.generateDaily = generateDaily;
